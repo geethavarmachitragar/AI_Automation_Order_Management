@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Create Account — MetalWorks{% endblock %}
+{% block body_class %}page-has-industrial-bg{% endblock %}
+
+{% block content %}
+<div class="auth-split">
+  <div class="auth-visual">
+    <div>
+      <div class="brand" style="margin-bottom:24px">
+        <div class="brand-mark">M</div>
+        <span>MetalWorks<small>Build Stronger Together</small></span>
+      </div>
+      <h2 style="font-size:1.95rem;line-height:1.15;margin-bottom:14px">Built for Modern <span class="gradient-text">Metal Procurement</span></h2>
+      <p class="text-silver" style="font-size:0.92rem">Register your account to confirm AI-generated orders, view complete history, and receive automated status updates.</p>
+    </div>
+    <ul class="feature-checklist" style="margin-top:24px">
+      <li><span class="text-cyan">&#10004;</span> Instant Approved Tier Pricing</li>
+      <li><span class="text-cyan">&#10004;</span> Ownership-Protected Tracking</li>
+      <li><span class="text-cyan">&#10004;</span> Dedicated Engineering Escalation</li>
+    </ul>
+  </div>
+
+  <div style="padding:36px 34px">
+    <h1 style="font-size:1.7rem;margin-bottom:6px">Create <span class="gradient-text">Customer Account</span></h1>
+    <p class="text-muted" style="font-size:0.88rem;margin-bottom:20px">Join MetalWorks to streamline your metal ordering workflow.</p>
+    <form id="reg-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input id="r-name" class="form-control" type="text" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Company</label>
+          <input id="r-company" class="form-control" type="text" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input id="r-email" class="form-control" type="email" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input id="r-phone" class="form-control" type="text" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Default Delivery Address</label>
+        <input id="r-address" class="form-control" type="text" placeholder="Plant / warehouse address" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password * (min 6 chars)</label>
+        <input id="r-pass" class="form-control" type="password" minlength="6" required />
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:4px" type="submit">Create Account &rarr;</button>
+    </form>
+    <div class="text-muted" style="font-size:0.86rem;margin-top:16px;text-align:center">
+      Already have an account? <a href="{{ url_for('pages.login_page') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById("reg-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const res = await MW.api("/api/auth/register", {
+    method: "POST",
+    body: {
+      full_name: document.getElementById("r-name").value.trim(),
+      company_name: document.getElementById("r-company").value.trim(),
+      email: document.getElementById("r-email").value.trim(),
+      phone: document.getElementById("r-phone").value.trim(),
+      default_address: document.getElementById("r-address").value.trim(),
+      password: document.getElementById("r-pass").value,
+    }
+  });
+  if (!res.ok) {
+    MW.toast(res.error || "Registration failed.", "error");
+    return;
+  }
+  MW.toast("Account created! Welcome to MetalWorks.", "success");
+  window.location.href = "/assistant";
+});
+</script>
+{% endblock %}

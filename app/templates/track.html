@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Live Order Tracking — MetalWorks{% endblock %}
+{% block body_class %}page-has-industrial-bg{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Live Order <span class="gradient-text">Tracking</span></h1>
+    <div class="text-muted">Track your metal order in real-time, from review and processing to dispatch and delivery.</div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    {% if current_user %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('pages.orders_page') }}">View All Orders</a>
+    {% endif %}
+    <a class="btn btn-primary btn-sm" href="{{ url_for('pages.assistant_page') }}?prompt=Track%20my%20order">Track via AI Chat</a>
+  </div>
+</div>
+
+<div class="card" style="max-width:780px;margin-bottom:24px;padding:18px 20px">
+  {% if not current_user %}
+    <div class="draft-warning" style="margin-bottom:14px">
+      For customer privacy &amp; ownership verification, please <a href="{{ url_for('pages.login_page', next='/track') }}"><strong>sign in</strong></a> to inspect your order details.
+    </div>
+  {% endif %}
+  <form id="track-form" style="display:flex;gap:12px;flex-wrap:wrap">
+    <input id="track-code" class="form-control mono" style="flex:1;min-width:220px" type="text" placeholder="Enter Order ID (e.g., MW-2026-0001)" />
+    <button class="btn btn-primary" type="submit">Track Order &rarr;</button>
+  </form>
+</div>
+
+<div id="track-result"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/track.js') }}"></script>
+{% endblock %}

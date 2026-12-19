@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order_code }} — MetalWorks{% endblock %}
+{% block body_class %}page-has-industrial-bg{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:16px"><a href="{{ url_for('pages.orders_page') }}" class="text-muted">&larr; Back to My Orders</a></div>
+<div id="order-detail-root" class="card text-muted">Loading order {{ order_code }}...</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const code = {{ order_code | tojson }};
+  const root = document.getElementById("order-detail-root");
+  const res = await MW.api(`/api/orders/${encodeURIComponent(code)}`);
+  if (!res.ok) {
+    root.innerHTML = `<span class="text-rose">${MW.esc(res.error)}</span>`;
+    return;
+  }
+  const o = res.order;
+  const canCancel = o.status && ["pending_review", "confirmed"].includes(o.status.code);
+  root.className = "";
+  root.innerHTML = `
+    <div class="card" style="margin-bottom:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+        <div>
+          <h1 class="mono text-cyan" style="margin-bottom:4px">${MW.esc(o.order_code)}</h1>
+          <div class="text-muted">Confirmed ${MW.fmtDate(o.customer_confirmed_at)} &bull; Source: <code>${MW.esc(o.confirmation_source)}</code></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          ${MW.statusBadge(o.status)}
+          <a class="btn btn-primary btn-sm" href="/track?code=${encodeURIComponent(o.order_code)}">Visual Tracker</a>
+          ${canCancel ? `<button id="cancel-order-btn" class="btn btn-danger btn-sm" type="button">Cancel Order</button>` : ""}
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:14px">Line Items &amp; Specifications</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Product</th><th>Specs</th><th>Qty</th><th>Total</th></tr></thead>
+            <tbody>
+              ${(o.items || []).map((i) => `
+                <tr>
+                  <td>
+                    <div class="order-item-cell">
+                      <img class="prod-thumb" src="${MW.productImage(i)}" alt="${MW.esc(i.product_name)}" />
+                      <div><strong>${MW.esc(i.product_name)}</strong><br/><span class="text-dim" style="font-size:0.78rem">${MW.esc(i.material_type)}</span></div>
+                    </div>
+                  </td>
+                  <td class="mono" style="font-size:0.8rem">${MW.esc(i.grade)}<br/>${MW.esc(i.dimensions)} &bull; ${i.thickness_mm ?? "—"}mm</td>
+                  <td class="mono">${i.quantity} ${MW.esc(i.unit_of_measure)}</td>
+                  <td class="mono text-cyan">${MW.fmtMoney(i.line_total, o.currency)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div style="text-align:right;margin-top:16px;font-size:1.15rem">
+          Estimated Total: <strong class="mono text-emerald">${MW.fmtMoney(o.total_estimate, o.currency)}</strong>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px">Delivery &amp; Audit History</h3>
+        <div class="text-muted" style="font-size:0.88rem;margin-bottom:16px">
+          <strong>Address:</strong> ${MW.esc(o.delivery_address)}<br/>
+          <strong>Target Date:</strong> ${MW.esc(o.requested_delivery_date || "TBD")}<br/>
+          <strong>Notes:</strong> ${MW.esc(o.notes || "—")}
+        </div>
+        <div class="timeline">
+          ${(o.status_history || []).slice().reverse().map((h) => `
+            <div class="timeline-item">
+              <div style="display:flex;justify-content:space-between"><strong>${MW.esc(h.new_status)}</strong><span class="mono text-dim" style="font-size:0.76rem">${MW.fmtDate(h.created_at)}</span></div>
+              <div class="text-muted" style="font-size:0.84rem">${MW.esc(h.comment)}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+  const cb = document.getElementById("cancel-order-btn");
+  if (cb) {
+    cb.addEventListener("click", async () => {
+      if (!confirm(`Confirm cancellation of order ${o.order_code}?`)) return;
+      const r = await MW.api(`/api/orders/${encodeURIComponent(o.order_code)}/cancel`, {
+        method: "POST",
+        body: { explicit_confirmation: true, reason: "Cancelled by customer from Order Detail page." }
+      });
+      if (r.ok) {
+        MW.toast("Order cancelled and stock released.", "success");
+        setTimeout(() => location.reload(), 500);
+      } else {
+        MW.toast(r.error || "Could not cancel.", "error");
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

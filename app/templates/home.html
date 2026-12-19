@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}MetalWorks — Conversational AI Metal Order Management{% endblock %}
+
+{% block hero %}
+<section class="hero-banner">
+  <div class="container">
+    <div class="hero-inner">
+      <h1>Order Precision Metals Through <span class="gradient-text">Natural Conversation</span></h1>
+      <p class="lead">
+        Get high-quality metals &mdash; Stainless Steel, Carbon Steel, Aluminum, Brass, and Copper &mdash; with AI-powered specification validation, approved database pricing, and live production tracking.
+      </p>
+
+      <div class="hero-highlights">
+        <div class="hero-highlight">
+          <div class="hero-highlight-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <div>Instant Quote<div class="text-dim" style="font-size:0.74rem;font-weight:400">DB Pricing Rules</div></div>
+        </div>
+        <div class="hero-highlight">
+          <div class="hero-highlight-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <div>Trusted Quality<div class="text-dim" style="font-size:0.74rem;font-weight:400">Verified Specs</div></div>
+        </div>
+        <div class="hero-highlight">
+          <div class="hero-highlight-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          </div>
+          <div>On-Time Delivery<div class="text-dim" style="font-size:0.74rem;font-weight:400">Live Tracking</div></div>
+        </div>
+      </div>
+
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('pages.assistant_page') }}">Launch AI Assistant &rarr;</a>
+        <a class="btn btn-outline btn-lg" href="{{ url_for('pages.catalog_page') }}">Browse Catalogue</a>
+        <a class="btn btn-outline btn-lg" href="{{ url_for('pages.track_page') }}">Track Order</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section style="margin-top:20px">
+  <div class="grid-3">
+    <div class="card card-hover">
+      <div class="badge badge-cyan" style="margin-bottom:12px">01 &bull; Guided Spec Capture</div>
+      <h3 style="margin-bottom:8px">Conversational Ordering</h3>
+      <p class="text-muted" style="font-size:0.9rem;margin-bottom:0">
+        Our LLM-powered assistant extracts metal type, grade, dimensions, thickness, and quantity, asking concise follow-up questions whenever a required spec is missing.
+      </p>
+    </div>
+    <div class="card card-hover">
+      <div class="badge badge-emerald" style="margin-bottom:12px">02 &bull; Zero Hallucination</div>
+      <h3 style="margin-bottom:8px">Trusted Database Values</h3>
+      <p class="text-muted" style="font-size:0.9rem;margin-bottom:0">
+        Prices, stock quantities, and order statuses are queried strictly from <code>metalworks_db</code> via controlled backend tools. Orders require explicit customer confirmation.
+      </p>
+    </div>
+    <div class="card card-hover">
+      <div class="badge badge-amber" style="margin-bottom:12px">03 &bull; Automated Milestones</div>
+      <h3 style="margin-bottom:8px">Chat Tracking &amp; Alerts</h3>
+      <p class="text-muted" style="font-size:0.9rem;margin-bottom:0">
+        Ask for any Order ID to receive its latest staff-recorded stage. Milestones trigger in-app logs plus optional email and n8n webhook notifications.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section style="margin-top:44px">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 style="margin-bottom:4px">Production Order Lifecycle</h2>
+        <div class="text-muted" style="font-size:0.88rem">Configurable manufacturing and dispatch stages managed by authorized MetalWorks administrators.</div>
+      </div>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('pages.track_page') }}">Track Live Order &rarr;</a>
+    </div>
+    <div class="stepper">
+      {% for st in statuses %}
+        <div class="step-item {% if loop.index <= 3 %}done{% elif loop.index == 4 %}current{% endif %}">
+          <div class="step-circle" style="{% if loop.index == 4 %}background:{{ st.color_hex }};color:#050a16;border-color:{{ st.color_hex }}{% endif %}">{{ loop.index }}</div>
+          <div class="step-label">{{ st.label }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% set sku_imgs = {
+  'MW-SS304-SHT': '/static/images/prod-ss304-sheet.jpg',
+  'MW-SS316L-PLT': '/static/images/prod-ss316l-plate.jpg',
+  'MW-CS-A36-PLT': '/static/images/prod-cs-a36-plate.jpg',
+  'MW-CS-CR-SHT': '/static/images/prod-cs-cr-sheet.jpg',
+  'MW-AL6061-PLT': '/static/images/prod-al6061-plate.jpg',
+  'MW-AL5052-SHT': '/static/images/prod-al5052-sheet.jpg',
+  'MW-SS304-PIP': '/static/images/prod-ss304-pipe.jpg',
+  'MW-BR-C360-ROD': '/static/images/prod-brass-rod.jpg',
+  'MW-CU-C110-BUS': '/static/images/prod-copper-coil.jpg',
+  'MW-CS-A992-BM': '/static/images/prod-steel-beam.jpg'
+} %}
+
+<section style="margin-top:48px">
+  <div class="page-header" style="margin-bottom:20px">
+    <div>
+      <h2 style="font-size:1.85rem;margin-bottom:4px">Featured Metal <span class="gradient-text">Inventory</span></h2>
+      <div class="text-muted" style="font-size:0.9rem">Live stock levels and approved base pricing from MySQL.</div>
+    </div>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('pages.catalog_page') }}">View Full Catalogue &rarr;</a>
+  </div>
+  <div class="grid-3">
+    {% for p in featured %}
+      {% set inv = p.inventory %}
+      {% set net = (inv.net_available_qty if inv else 0) %}
+      {% set img_url = sku_imgs.get(p.sku, '/static/images/prod-ss304-sheet.jpg') %}
+      <div class="card card-hover product-card">
+        <div class="product-media">
+          <span class="product-sku-chip">{{ p.sku }}</span>
+          <img src="{{ img_url }}" alt="{{ p.name }}" loading="lazy" />
+        </div>
+        <div class="product-body">
+          <div>
+            <div class="product-title">{{ p.name }}</div>
+            <div class="product-badges">
+              <span class="badge badge-cyan">{{ p.material_type }}</span>
+              <span class="badge badge-slate">Grade {{ p.grade }}</span>
+            </div>
+            <div class="product-specs-line">
+              Thickness: <span class="mono text-silver">{{ p.thickness_min_mm }}–{{ p.thickness_max_mm }} mm</span> &bull;
+              Size: <span class="mono text-silver">{{ p.available_dimensions.split(',')[0].strip() }}</span>
+            </div>
+            <div class="product-stock-row">
+              {% if net <= 0 %}
+                <span class="stock-dot out_of_stock"></span><span class="text-rose">Out of Stock</span>
+              {% elif inv and net <= inv.reorder_level %}
+                <span class="stock-dot low_stock"></span><span class="text-amber">Low Stock &bull; {{ net|int }} {{ p.unit_of_measure }}</span>
+              {% else %}
+                <span class="stock-dot in_stock"></span><span class="text-emerald">In Stock &bull; {{ net|int }} {{ p.unit_of_measure }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="product-footer">
+            <div>
+              <span class="mono" style="font-size:1.12rem;font-weight:700;color:#fff">${{ "%.2f"|format(p.base_price) }}</span>
+              <span class="text-dim" style="font-size:0.78rem">/{{ p.unit_of_measure }}</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <a class="btn btn-outline btn-sm" href="{{ url_for('pages.product_detail_page', product_id=p.id) }}">Specs</a>
+              <a class="btn btn-primary btn-sm" href="{{ url_for('pages.assistant_page') }}?prompt={{ ('I need ' + p.name + ' grade ' + p.grade)|urlencode }}">AI Order</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="card empty-state" style="grid-column:1/-1">
+        No products seeded yet. Run <code>database/seed_data.py</code> after creating <code>metalworks_db</code>.
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section style="margin-top:52px">
+  <div class="brand-cta-banner">
+    <div style="max-width:540px">
+      <div class="badge badge-cyan" style="margin-bottom:14px">MetalWorks Industrial AI</div>
+      <h2 style="font-size:2rem;line-height:1.15;margin-bottom:12px">Smarter Metal Solutions for a <span class="gradient-text">Stronger Tomorrow</span></h2>
+      <p class="text-silver" style="font-size:0.95rem;margin-bottom:22px">
+        From raw sheet enquiries to mill-certified dispatch milestones, manage your entire metal supply workflow in one intelligent platform.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <a class="btn btn-primary" href="{{ url_for('pages.assistant_page') }}">Start Ordering Now &rarr;</a>
+        <a class="btn btn-outline" href="{{ url_for('pages.catalog_page') }}">Explore All Grades</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

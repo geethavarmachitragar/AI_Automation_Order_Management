@@ -1,0 +1,57 @@
+{% extends "admin/layout.html" %}
+{% block title %}Notification Logs — MetalWorks Admin{% endblock %}
+
+{% block admin_content %}
+<div class="page-header" style="margin-bottom:20px">
+  <div>
+    <h1>Notifications &amp; <span class="gradient-text">Automation Logs</span></h1>
+    <div class="text-muted">In-app records, optional SMTP email, and optional n8n webhook deliveries.</div>
+  </div>
+  <button id="test-notif-btn" class="btn btn-emerald btn-sm" type="button">Send Test Ping</button>
+</div>
+
+<div class="grid-3" style="margin-bottom:18px">
+  <div class="card"><div class="kpi-label">In-App DB Log</div><div class="badge badge-emerald" style="margin-top:8px">ALWAYS ACTIVE</div></div>
+  <div class="card"><div class="kpi-label">SMTP Email</div><div class="badge {{ 'badge-emerald' if email_enabled else 'badge-slate' }}" style="margin-top:8px">{{ 'ENABLED IN .ENV' if email_enabled else 'DISABLED (.ENV)' }}</div></div>
+  <div class="card"><div class="kpi-label">n8n Webhook</div><div class="badge {{ 'badge-emerald' if n8n_enabled else 'badge-slate' }}" style="margin-top:8px">{{ 'ENABLED IN .ENV' if n8n_enabled else 'OPTIONAL (.ENV)' }}</div></div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Event</th><th>Channel</th><th>Recipient</th><th>Subject</th><th>Status</th><th>Time</th></tr></thead>
+      <tbody id="notif-log-body"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const tbody = document.getElementById("notif-log-body");
+  async function load() {
+    const res = await MW.api("/api/admin/notifications");
+    if (!res.ok) return MW.toast(res.error || "Load failed.", "error");
+    tbody.innerHTML = (res.notifications || []).map((n) => `
+      <tr>
+        <td class="mono" style="font-size:0.78rem">${MW.esc(n.message_type)}</td>
+        <td><span class="badge badge-cyan">${MW.esc(n.channel)}</span></td>
+        <td class="mono" style="font-size:0.78rem">${MW.esc(n.recipient)}</td>
+        <td>${MW.esc(n.subject)}${n.error_message ? `<div class="text-rose" style="font-size:0.74rem">${MW.esc(n.error_message)}</div>` : ""}</td>
+        <td><span class="badge ${n.status === 'failed' ? 'badge-rose' : 'badge-emerald'}">${MW.esc(n.status)}</span></td>
+        <td class="text-muted" style="font-size:0.78rem">${MW.fmtDate(n.created_at)}</td>
+      </tr>
+    `).join("") || `<tr><td colspan="6" class="empty-state">No notifications logged yet.</td></tr>`;
+  }
+
+  document.getElementById("test-notif-btn").addEventListener("click", async () => {
+    const r = await MW.api("/api/admin/notifications/test", { method: "POST" });
+    MW.toast(r.ok ? "Test notification dispatched!" : "Failed.", r.ok ? "success" : "error");
+    load();
+  });
+
+  load();
+});
+</script>
+{% endblock %}

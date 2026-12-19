@@ -1,0 +1,132 @@
+{% extends "admin/layout.html" %}
+{% block title %}Order Management — MetalWorks Admin{% endblock %}
+
+{% block admin_content %}
+<div class="page-header" style="margin-bottom:20px">
+  <div>
+    <h1>Order <span class="gradient-text">Management</span></h1>
+    <div class="text-muted">Inspect customer specifications and advance production stages with full audit logging.</div>
+  </div>
+</div>
+
+<div class="card" style="padding:16px;margin-bottom:18px">
+  <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:12px">
+    <input id="ao-search" class="form-control" type="text" placeholder="Search Order ID, customer name or email..." />
+    <select id="ao-status" class="form-select"><option value="">All Statuses</option></select>
+    <button id="ao-refresh" class="btn btn-outline" type="button">Filter</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Order ID</th><th>Customer</th><th>Specs</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="ao-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="status-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 style="margin-bottom:6px">Update Status — <span id="sm-code" class="mono text-cyan"></span></h3>
+    <div id="sm-current" class="text-muted" style="font-size:0.86rem;margin-bottom:16px"></div>
+    <div class="form-group">
+      <label class="form-label">Target Status (Allowed Transitions Highlighted)</label>
+      <select id="sm-target" class="form-select"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Staff Comment (recorded in history &amp; notification)</label>
+      <textarea id="sm-comment" class="form-control" rows="3" placeholder="e.g., Laser cutting completed, moved to QC bay."></textarea>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--text-secondary);margin-bottom:16px">
+      <input id="sm-force" type="checkbox" /> Admin override (allow non-sequential transition)
+    </label>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button id="sm-close" class="btn btn-outline" type="button">Cancel</button>
+      <button id="sm-save" class="btn btn-primary" type="button">Update &amp; Notify Customer</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  let allStatuses = [];
+  let activeOrder = null;
+  const tbody = document.getElementById("ao-tbody");
+  const statusFilter = document.getElementById("ao-status");
+  const searchInput = document.getElementById("ao-search");
+  const modal = document.getElementById("status-modal");
+
+  async function loadOrders() {
+    const p = new URLSearchParams();
+    if (searchInput.value.trim()) p.set("q", searchInput.value.trim());
+    if (statusFilter.value) p.set("status", statusFilter.value);
+    const res = await MW.api(`/api/admin/orders?${p.toString()}`);
+    if (!res.ok) {
+      MW.toast(res.error || "Failed to load orders.", "error");
+      return;
+    }
+    allStatuses = res.statuses || [];
+    if (statusFilter.options.length === 1) {
+      allStatuses.forEach((s) => statusFilter.insertAdjacentHTML("beforeend", `<option value="${MW.esc(s.code)}">${MW.esc(s.label)}</option>`));
+    }
+    const orders = res.orders || [];
+    tbody.innerHTML = orders.map((o) => `
+      <tr>
+        <td class="mono text-cyan"><strong>${MW.esc(o.order_code)}</strong><div class="text-dim" style="font-size:0.72rem">${MW.fmtDate(o.created_at)}</div></td>
+        <td>${MW.esc(o.customer ? o.customer.full_name : "—")}<div class="text-dim" style="font-size:0.76rem">${MW.esc(o.customer ? o.customer.email : "")}</div></td>
+        <td style="font-size:0.8rem">${(o.items || []).map((i) => `${MW.esc(i.quantity)}x ${MW.esc(i.product_name)} (${MW.esc(i.grade)}, ${MW.esc(i.dimensions)})`).join("<br/>")}</td>
+        <td class="mono">${MW.fmtMoney(o.total_estimate, o.currency)}</td>
+        <td>${MW.statusBadge(o.status)}</td>
+        <td><button class="btn btn-primary btn-sm upd-btn" type="button" data-order='${MW.esc(JSON.stringify(o))}'>Update</button></td>
+      </tr>
+    `).join("") || `<tr><td colspan="6" class="empty-state">No orders matched.</td></tr>`;
+
+    tbody.querySelectorAll(".upd-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openModal(JSON.parse(btn.dataset.order)));
+    });
+  }
+
+  function openModal(order) {
+    activeOrder = order;
+    document.getElementById("sm-code").textContent = order.order_code;
+    document.getElementById("sm-current").innerHTML = `Current: ${MW.statusBadge(order.status)}`;
+    const allowed = new Set((order.status && order.status.allowed_next_codes) || []);
+    const sel = document.getElementById("sm-target");
+    sel.innerHTML = allStatuses
+      .filter((s) => !order.status || s.code !== order.status.code)
+      .map((s) => `<option value="${MW.esc(s.code)}">${MW.esc(s.label)}${allowed.has(s.code) ? " ★ (Recommended Next)" : ""}</option>`)
+      .join("");
+    document.getElementById("sm-comment").value = "";
+    document.getElementById("sm-force").checked = false;
+    modal.classList.add("open");
+  }
+
+  document.getElementById("sm-close").addEventListener("click", () => modal.classList.remove("open"));
+  document.getElementById("sm-save").addEventListener("click", async () => {
+    if (!activeOrder) return;
+    const res = await MW.api(`/api/admin/orders/${encodeURIComponent(activeOrder.order_code)}/status`, {
+      method: "POST",
+      body: {
+        status_code: document.getElementById("sm-target").value,
+        comment: document.getElementById("sm-comment").value,
+        force: document.getElementById("sm-force").checked,
+      }
+    });
+    if (!res.ok) {
+      MW.toast(res.error || "Status update rejected.", "error");
+      return;
+    }
+    MW.toast(`Order ${activeOrder.order_code} updated & customer notified!`, "success");
+    modal.classList.remove("open");
+    loadOrders();
+  });
+
+  document.getElementById("ao-refresh").addEventListener("click", loadOrders);
+  statusFilter.addEventListener("change", loadOrders);
+  loadOrders();
+});
+</script>
+{% endblock %}

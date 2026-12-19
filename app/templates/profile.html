@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Profile & Notifications — MetalWorks{% endblock %}
+{% block body_class %}page-has-industrial-bg{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My <span class="gradient-text">Profile</span></h1>
+    <div class="text-muted">Manage contact details, default delivery address, and order notifications.</div>
+  </div>
+</div>
+
+<div class="grid-2" style="align-items:start">
+  <div class="card">
+    <h3 style="margin-bottom:16px">Account Details</h3>
+    <form id="profile-form">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input id="p-name" class="form-control" type="text" value="{{ current_user.full_name }}" required />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-control" type="email" value="{{ current_user.email }}" disabled />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input id="p-phone" class="form-control" type="text" value="{{ current_user.phone or '' }}" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Company Name</label>
+        <input id="p-company" class="form-control" type="text" value="{{ current_user.company_name or '' }}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Default Delivery Address</label>
+        <textarea id="p-address" class="form-control" rows="3">{{ current_user.default_address or '' }}</textarea>
+      </div>
+      <button class="btn btn-primary" type="submit">Save Profile</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 style="margin:0">In-App Notifications</h3>
+      <button id="mark-read-btn" class="btn btn-outline btn-sm" type="button">Mark All Read</button>
+    </div>
+    <div id="notif-list" class="text-muted">Loading notifications...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("profile-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const res = await MW.api("/api/auth/profile", {
+      method: "PUT",
+      body: {
+        full_name: document.getElementById("p-name").value,
+        phone: document.getElementById("p-phone").value,
+        company_name: document.getElementById("p-company").value,
+        default_address: document.getElementById("p-address").value,
+      }
+    });
+    MW.toast(res.ok ? "Profile updated." : (res.error || "Update failed."), res.ok ? "success" : "error");
+  });
+
+  async function loadNotifs() {
+    const res = await MW.api("/api/auth/notifications");
+    const el = document.getElementById("notif-list");
+    if (!res.ok || !(res.notifications || []).length) {
+      el.innerHTML = `<div class="empty-state">No notifications yet.</div>`;
+      return;
+    }
+    el.innerHTML = res.notifications.map((n) => `
+      <div style="padding:12px;border-radius:10px;border:1px solid ${n.status === 'sent' ? 'rgba(34,211,238,0.4)' : 'var(--border-subtle)'};background:rgba(8,13,26,0.55);margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;gap:8px">
+          <strong style="font-size:0.9rem">${MW.esc(n.subject)}</strong>
+          <span class="badge ${n.status === 'sent' ? 'badge-cyan' : 'badge-slate'}">${MW.esc(n.status)}</span>
+        </div>
+        <div class="text-muted" style="font-size:0.84rem;margin:4px 0">${MW.esc(n.body)}</div>
+        <div class="mono text-dim" style="font-size:0.72rem">${MW.fmtDate(n.created_at)}</div>
+      </div>
+    `).join("");
+  }
+
+  document.getElementById("mark-read-btn").addEventListener("click", async () => {
+    await MW.api("/api/auth/notifications/mark-read", { method: "POST" });
+    MW.toast("All notifications marked as read.", "success");
+    loadNotifs();
+  });
+
+  loadNotifs();
+});
+</script>
+{% endblock %}

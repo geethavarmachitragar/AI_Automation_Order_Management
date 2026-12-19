@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}My Orders — MetalWorks{% endblock %}
+{% block body_class %}page-has-industrial-bg{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My <span class="gradient-text">Orders</span></h1>
+    <div class="text-muted">Complete history of your metal orders and real-time production statuses.</div>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('pages.assistant_page') }}">+ New Order</a>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Item</th>
+          <th>Quantity</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Delivery Target</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="orders-tbody">
+        <tr><td colspan="7" class="text-muted" style="padding:24px">Loading orders...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const tbody = document.getElementById("orders-tbody");
+  const res = await MW.api("/api/orders");
+  if (!res.ok) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-rose" style="padding:24px">${MW.esc(res.error)}</td></tr>`;
+    return;
+  }
+  const orders = res.orders || [];
+  if (!orders.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No orders yet. Start one with our <a href="/assistant">AI Assistant</a>!</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = orders.map((o) => {
+    const first = (o.items || [])[0];
+    const totalQty = (o.items || []).reduce((acc, i) => acc + Number(i.quantity || 0), 0);
+    const uom = first ? first.unit_of_measure : "units";
+    const extraCount = Math.max(0, (o.items || []).length - 1);
+    return `
+      <tr>
+        <td class="mono text-cyan"><strong>${MW.esc(o.order_code)}</strong><div class="text-dim" style="font-size:0.72rem;font-family:var(--font-sans)">${MW.fmtDate(o.created_at)}</div></td>
+        <td>
+          <div class="order-item-cell">
+            ${first ? `<img class="prod-thumb" src="${MW.productImage(first)}" alt="${MW.esc(first.product_name)}" />` : ""}
+            <div>
+              <strong style="color:#f8fbff">${MW.esc(first ? first.product_name : "Metal Order")}</strong>
+              ${extraCount ? `<div class="text-dim" style="font-size:0.76rem">+${extraCount} more item(s)</div>` : `<div class="mono text-dim" style="font-size:0.75rem">${MW.esc(first ? `Grade ${first.grade} • ${first.dimensions}` : "")}</div>`}
+            </div>
+          </div>
+        </td>
+        <td class="mono">${totalQty} ${MW.esc(uom)}</td>
+        <td class="mono" style="font-weight:700;color:#fff">${MW.fmtMoney(o.total_estimate, o.currency)}</td>
+        <td>${MW.statusBadge(o.status)}</td>
+        <td class="mono text-silver">${MW.esc(o.requested_delivery_date || "TBD")}</td>
+        <td style="white-space:nowrap">
+          <a class="btn btn-outline btn-sm" href="/track?code=${encodeURIComponent(o.order_code)}">Track</a>
+          <a class="btn btn-primary btn-sm" href="/orders/${encodeURIComponent(o.order_code)}">View Details</a>
+        </td>
+      </tr>
+    `;
+  }).join("");
+});
+</script>
+{% endblock %}

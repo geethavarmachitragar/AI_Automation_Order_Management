@@ -1,0 +1,152 @@
+/* ==========================================================================
+   MetalWorks Industrial B2B Dark Design System
+   Dark Navy • Charcoal • Metallic Silver • Electric Steel-Blue & Cyan
+   ========================================================================== */
+:root {
+  --bg-void: #030711;
+  --bg-base: #060d1b;
+  --bg-navy: #091529;
+  --bg-surface: rgba(11, 22, 42, 0.78);
+  --bg-surface-strong: rgba(9, 18, 35, 0.90);
+  --bg-surface-solid: #0b162b;
+  --bg-elevated: rgba(16, 30, 56, 0.84);
+  --bg-input: rgba(6, 13, 27, 0.88);
+
+  --border-subtle: rgba(148, 179, 219, 0.16);
+  --border-metallic: rgba(186, 208, 236, 0.22);
+  --border-glow: rgba(56, 189, 248, 0.45);
+  --border-blue: rgba(45, 140, 255, 0.42);
+
+  --text-primary: #f1f5fb;
+  --text-silver: #cbd7e6;
+  --text-secondary: #92a6c2;
+  --text-muted: #647b99;
+
+  /* Industrial Accent Palette */
+  --blue: #2684ff;
+  --blue-bright: #3b9cff;
+  --cyan: #38bdf8;
+  --cyan-soft: #7dd3fc;
+  --cyan-glow: rgba(56, 189, 248, 0.26);
+  --blue-glow: rgba(38, 132, 255, 0.30);
+  --amber: #f59e0b;
+  --amber-glow: rgba(245, 158, 11, 0.24);
+  --violet: #a78bfa;
+  --violet-glow: rgba(167, 139, 250, 0.22);
+  --emerald: #10b981;
+  --emerald-bright: #34d399;
+  --emerald-glow: rgba(16, 185, 129, 0.24);
+  --rose: #fb7185;
+  --indigo: #6366f1;
+
+  --grad-primary: linear-gradient(135deg, #2580ff 0%, #22b8ff 100%);
+  --grad-blue-pill: linear-gradient(135deg, #1d6ef5 0%, #38bdf8 100%);
+  --grad-steel: linear-gradient(180deg, rgba(226, 235, 246, 0.95) 0%, rgba(148, 168, 194, 0.9) 100%);
+  --grad-amber: linear-gradient(135deg, #f59e0b 0%, #fb923c 100%);
+  --grad-emerald: linear-gradient(135deg, #059669 0%, #22d3ee 100%);
+
+  --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-full: 999px;
+
+  --shadow-card: 0 18px 46px rgba(1, 5, 15, 0.62);
+  --shadow-soft: 0 8px 24px rgba(1, 5, 15, 0.42);
+  --shadow-glow-blue: 0 0 26px rgba(38, 132, 255, 0.30);
+  --shadow-glow-cyan: 0 0 24px rgba(56, 189, 248, 0.24);
+  --nav-height: 72px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background-color: var(--bg-void);
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(38, 132, 255, 0.14), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 88% 12%, rgba(56, 189, 248, 0.10), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(16, 36, 72, 0.45), transparent 65%),
+    linear-gradient(rgba(148, 179, 219, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 179, 219, 0.025) 1px, transparent 1px);
+  background-size: auto, auto, auto, 56px 56px, 56px 56px;
+  background-attachment: fixed;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.page-has-industrial-bg {
+  background-image:
+    linear-gradient(180deg, rgba(4, 9, 20, 0.72) 0%, rgba(4, 9, 20, 0.88) 65%, rgba(3, 7, 17, 0.96) 100%),
+    url('/static/images/industrial-coils-bg.jpg');
+  background-size: cover, cover;
+  background-position: center, center;
+  background-attachment: fixed;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  margin-top: 0;
+  color: var(--text-primary);
+}
+
+a {
+  color: var(--cyan);
+  text-decoration: none;
+  transition: color 0.18s ease, opacity 0.18s ease;
+}
+a:hover { color: var(--cyan-soft); }
+
+.mono { font-family: var(--font-mono); }
+.text-muted { color: var(--text-secondary); }
+.text-dim { color: var(--text-muted); }
+.text-silver { color: var(--text-silver); }
+.text-cyan { color: var(--cyan); }
+.text-blue { color: var(--blue-bright); }
+.text-amber { color: var(--amber); }
+.text-emerald { color: var(--emerald-bright); }
+.text-rose { color: var(--rose); }
+.text-violet { color: var(--violet); }
+
+.gradient-text {
+  background: linear-gradient(95deg, #60b8ff 0%, #38bdf8 50%, #9be7ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.container {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+main.page-main {
+  flex: 1;
+  padding: 28px 0 64px;
+}
+main.page-main.page-main-flush {
+  padding-top: 0;
+}
+
+/* Smooth Subtle Scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-base); }
+::-webkit-scrollbar-thumb { background: rgba(100, 123, 153, 0.45); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.55); }

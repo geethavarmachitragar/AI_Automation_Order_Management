@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}MetalWorks — Conversational AI Order Management{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="{{ url_for('pages.home_page') }}">
+        <div class="brand-mark">M</div>
+        <span>MetalWorks<small>Build Stronger Together</small></span>
+      </a>
+
+      <nav id="nav-links" class="nav-links">
+        <a class="nav-link" href="{{ url_for('pages.home_page') }}">Home</a>
+        <a class="nav-link" href="{{ url_for('pages.catalog_page') }}">Catalogue</a>
+        <a class="nav-link" href="{{ url_for('pages.assistant_page') }}">AI Assistant</a>
+        <a class="nav-link" href="{{ url_for('pages.track_page') }}">Track Order</a>
+        {% if current_user %}
+          <a class="nav-link" href="{{ url_for('pages.orders_page') }}">My Orders</a>
+          {% if current_user.is_admin %}
+            <a class="nav-link" href="{{ url_for('pages.admin_dashboard_page') }}">Admin</a>
+          {% endif %}
+        {% endif %}
+      </nav>
+
+      <div class="nav-actions">
+        {% if current_user %}
+          <a class="user-pill" href="{{ url_for('pages.profile_page') }}" title="Profile & Notifications">
+            <span class="user-avatar">{{ current_user.full_name[0]|upper }}</span>
+            <span>{{ current_user.full_name.split(' ')[0] }}</span>
+          </a>
+          <button id="logout-btn" class="btn btn-outline btn-sm" type="button">Logout</button>
+        {% else %}
+          <a class="btn btn-outline btn-sm" href="{{ url_for('pages.login_page') }}">Login</a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('pages.register_page') }}">Get Started</a>
+        {% endif %}
+        <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Toggle Menu">&#9776;</button>
+      </div>
+    </div>
+  </header>
+
+  {% block hero %}{% endblock %}
+
+  <main class="page-main {% block main_class %}{% endblock %}">
+    <div class="container">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong style="color:var(--text-primary)">MetalWorks</strong> &mdash; Conversational AI Order Management System for Metal Manufacturing</div>
+      <div class="mono" style="font-size:0.75rem">
+        AI Engine: <span class="text-cyan">{{ llm_provider|upper }}</span> &bull;
+        DB: <span class="text-emerald">metalworks_db</span> &bull;
+        n8n: <span class="{{ 'text-emerald' if n8n_enabled else 'text-dim' }}">{{ 'ON' if n8n_enabled else 'OPTIONAL' }}</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    window.MW_USER = {{ (current_user.to_dict(include_private=True) if current_user else None) | tojson }};
+    window.MW_CURRENCY = {{ currency | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

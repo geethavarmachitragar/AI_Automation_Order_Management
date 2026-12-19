@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body_class %}page-has-industrial-bg{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+  <aside class="card admin-sidebar">
+    <div class="mono text-cyan" style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px">Staff Command Center</div>
+    <nav class="admin-nav">
+      <a class="admin-nav-link {% if admin_section == 'overview' %}active{% endif %}" href="{{ url_for('pages.admin_dashboard_page') }}">&#9635; Overview</a>
+      <a class="admin-nav-link {% if admin_section == 'orders' %}active{% endif %}" href="{{ url_for('pages.admin_orders_page') }}">&#9776; Orders</a>
+      <a class="admin-nav-link {% if admin_section == 'inventory' %}active{% endif %}" href="{{ url_for('pages.admin_inventory_page') }}">&#9638; Products &amp; Stock</a>
+      <a class="admin-nav-link {% if admin_section == 'statuses' %}active{% endif %}" href="{{ url_for('pages.admin_statuses_page') }}">&#8644; Status Pipeline</a>
+      <a class="admin-nav-link {% if admin_section == 'support' %}active{% endif %}" href="{{ url_for('pages.admin_support_page') }}">&#9873; Support Escalations</a>
+      <a class="admin-nav-link {% if admin_section == 'notifications' %}active{% endif %}" href="{{ url_for('pages.admin_notifications_page') }}">&#9993; Notifications</a>
+    </nav>
+  </aside>
+  <section>
+    {% block admin_content %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

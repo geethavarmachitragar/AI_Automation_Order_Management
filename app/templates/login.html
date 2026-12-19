@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Login — MetalWorks{% endblock %}
+{% block body_class %}page-has-industrial-bg{% endblock %}
+
+{% block content %}
+<div class="auth-split">
+  <div class="auth-visual">
+    <div>
+      <div class="brand" style="margin-bottom:24px">
+        <div class="brand-mark">M</div>
+        <span>MetalWorks<small>Build Stronger Together</small></span>
+      </div>
+      <h2 style="font-size:2rem;line-height:1.15;margin-bottom:14px">Smarter Metal Solutions for a <span class="gradient-text">Stronger Tomorrow</span></h2>
+      <p class="text-silver" style="font-size:0.92rem">Access live factory inventory, place AI-validated metal orders, and track every production milestone in real time.</p>
+    </div>
+    <ul class="feature-checklist" style="margin-top:24px">
+      <li><span class="text-cyan">&#10004;</span> Premium Verified Grades</li>
+      <li><span class="text-cyan">&#10004;</span> AI-Powered Specification Validation</li>
+      <li><span class="text-cyan">&#10004;</span> Reliable On-Time Dispatch Tracking</li>
+    </ul>
+  </div>
+
+  <div style="padding:40px 36px">
+    <h1 style="font-size:1.75rem;margin-bottom:6px">Sign In to <span class="gradient-text">MetalWorks</span></h1>
+    <p class="text-muted" style="font-size:0.9rem;margin-bottom:24px">Place confirmed orders, track live status, or manage production operations.</p>
+    <form id="login-form">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input id="l-email" class="form-control" type="email" required placeholder="you@company.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input id="l-pass" class="form-control" type="password" required placeholder="••••••••" />
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:6px" type="submit">Sign In &rarr;</button>
+    </form>
+    <div class="text-muted" style="font-size:0.86rem;margin-top:18px;text-align:center">
+      New customer? <a href="{{ url_for('pages.register_page') }}">Create an account</a>
+    </div>
+    <div style="margin-top:20px;padding:12px 14px;border-radius:10px;background:rgba(38,132,255,0.08);border:1px solid var(--border-subtle);font-size:0.78rem" class="mono text-muted">
+      Seeded Demo Accounts:<br/>
+      Customer: alex.mercer@apexfab.local<br/>
+      Admin: admin@metalworks.local
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const res = await MW.api("/api/auth/login", {
+    method: "POST",
+    body: {
+      email: document.getElementById("l-email").value.trim(),
+      password: document.getElementById("l-pass").value,
+    }
+  });
+  if (!res.ok) {
+    MW.toast(res.error || "Login failed.", "error");
+    return;
+  }
+  MW.toast("Signed in successfully!", "success");
+  const next = new URLSearchParams(window.location.search).get("next");
+  window.location.href = next || (res.user.role === "admin" ? "/admin" : "/assistant");
+});
+</script>
+{% endblock %}

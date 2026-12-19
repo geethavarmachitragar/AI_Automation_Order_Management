@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — MetalWorks{% endblock %}
+{% block body_class %}page-has-industrial-bg{% endblock %}
+
+{% set sku_imgs = {
+  'MW-SS304-SHT': '/static/images/prod-ss304-sheet.jpg',
+  'MW-SS316L-PLT': '/static/images/prod-ss316l-plate.jpg',
+  'MW-CS-A36-PLT': '/static/images/prod-cs-a36-plate.jpg',
+  'MW-CS-CR-SHT': '/static/images/prod-cs-cr-sheet.jpg',
+  'MW-AL6061-PLT': '/static/images/prod-al6061-plate.jpg',
+  'MW-AL5052-SHT': '/static/images/prod-al5052-sheet.jpg',
+  'MW-SS304-PIP': '/static/images/prod-ss304-pipe.jpg',
+  'MW-BR-C360-ROD': '/static/images/prod-brass-rod.jpg',
+  'MW-CU-C110-BUS': '/static/images/prod-copper-coil.jpg',
+  'MW-CS-A992-BM': '/static/images/prod-steel-beam.jpg'
+} %}
+
+{% block content %}
+<div style="margin-bottom:18px">
+  <a href="{{ url_for('pages.catalog_page') }}" class="text-muted">&larr; Back to Catalogue</a>
+</div>
+
+<div class="grid-2" style="align-items:start">
+  <div class="card product-card">
+    <div class="product-media" style="aspect-ratio:16/9">
+      <span class="product-sku-chip">{{ product.sku }}</span>
+      <img src="{{ sku_imgs.get(product.sku, '/static/images/prod-ss304-sheet.jpg') }}" alt="{{ product.name }}" />
+    </div>
+    <div style="padding:24px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span class="mono text-cyan">{{ product.sku }}</span>
+        <span class="badge {% if product.inventory.stock_status == 'in_stock' %}badge-emerald{% elif product.inventory.stock_status == 'low_stock' %}badge-amber{% else %}badge-rose{% endif %}">
+          <span class="stock-dot {{ product.inventory.stock_status }}"></span>
+          {{ product.inventory.stock_status.replace('_', ' ')|title }}
+        </span>
+      </div>
+      <h1 style="font-size:1.85rem;margin-bottom:10px">{{ product.name }}</h1>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+        <span class="badge badge-cyan">{{ product.material_type }}</span>
+        <span class="badge badge-slate">Grade {{ product.grade }}</span>
+        <span class="badge badge-violet">{{ product.category }}</span>
+      </div>
+      <p class="text-muted">{{ product.description }}</p>
+
+      <table class="data-table" style="margin-top:18px">
+        <tbody>
+          <tr><th>Available Dimensions</th><td class="mono">{{ product.available_dimensions }}</td></tr>
+          <tr><th>Thickness Range</th><td class="mono">{{ product.thickness_min_mm }} – {{ product.thickness_max_mm }} mm (Std: {{ product.standard_thickness_mm }} mm)</td></tr>
+          <tr><th>Net Available Stock</th><td class="mono text-emerald">{{ product.inventory.net_available_qty }} {{ product.inventory.unit_of_measure }}</td></tr>
+          <tr><th>Warehouse Location</th><td class="mono">{{ product.inventory.warehouse_location }}</td></tr>
+          <tr><th>Typical Lead Time</th><td class="mono">{{ product.lead_time_days }} business days</td></tr>
+          {% for k, v in product.specs.items() %}
+            <tr><th>{{ k.replace('_', ' ')|title }}</th><td class="mono">{{ v }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="card">
+      <h3 style="margin-bottom:12px">Approved Pricing Tiers</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Tier</th><th>Min Qty</th><th>Base Price</th><th>+/mm Factor</th></tr></thead>
+          <tbody>
+            {% for r in product.pricing_rules %}
+              <tr>
+                <td>{{ r.rule_name }}</td>
+                <td class="mono">{{ r.min_qty|int }}{% if r.max_qty %}–{{ r.max_qty|int }}{% else %}+{% endif %}</td>
+                <td class="mono text-cyan">${{ "%.2f"|format(r.unit_price) }}</td>
+                <td class="mono">${{ "%.2f"|format(r.thickness_factor_per_mm) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:12px">Instant DB Estimate Calculator</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Quantity ({{ product.unit_of_measure }})</label>
+          <input id="est-qty" class="form-control" type="number" min="1" value="10" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Thickness (mm)</label>
+          <input id="est-thick" class="form-control" type="number" step="0.1" value="{{ product.standard_thickness_mm or 2 }}" />
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button id="est-btn" class="btn btn-outline" type="button">Calculate Estimate</button>
+        <a class="btn btn-primary" href="{{ url_for('pages.assistant_page') }}?prompt={{ ('I need 10 ' + product.name + ' grade ' + product.grade + ', ' + ((product.standard_thickness_mm|string) + 'mm thick, ') + product.available_dimensions.split(',')[0].strip())|urlencode }}">Order via AI Assistant &rarr;</a>
+      </div>
+      <div id="est-out" style="margin-top:16px"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById("est-btn").addEventListener("click", async () => {
+  const qty = Number(document.getElementById("est-qty").value);
+  const thick = Number(document.getElementById("est-thick").value);
+  const out = document.getElementById("est-out");
+  const res = await MW.api("/api/catalog/estimate", {
+    method: "POST",
+    body: { product_id: {{ product.id }}, quantity: qty, thickness_mm: thick }
+  });
+  if (!res.ok) {
+    out.innerHTML = `<div class="draft-warning">${MW.esc(res.error)}</div>`;
+    return;
+  }
+  const e = res.estimate;
+  out.innerHTML = `
+    <div style="padding:14px;border-radius:12px;border:1px solid rgba(56,189,248,0.34);background:rgba(38,132,255,0.08)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span class="text-muted">Rule Applied:</span><strong>${MW.esc(e.rule_applied)}</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span class="text-muted">Estimated Unit Price:</span><span class="mono">${MW.fmtMoney(e.estimated_unit_price)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:1.1rem">
+        <span><strong>Estimated Total:</strong></span><strong class="mono text-cyan">${MW.fmtMoney(e.estimated_line_total)}</strong>
+      </div>
+      <div class="text-dim" style="font-size:0.74rem;margin-top:6px">${MW.esc(e.note)}</div>
+    </div>
+  `;
+});
+</script>
+{% endblock %}

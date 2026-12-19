@@ -1,0 +1,67 @@
+{% extends "admin/layout.html" %}
+{% block title %}Status Pipeline Config — MetalWorks Admin{% endblock %}
+
+{% block admin_content %}
+<div class="page-header" style="margin-bottom:20px">
+  <div>
+    <h1>Configurable <span class="gradient-text">Order Statuses</span></h1>
+    <div class="text-muted">Customize stage labels, badge colors, ordering, and allowed next transitions (Synopsis Section 10).</div>
+  </div>
+</div>
+
+<div class="card">
+  <div id="statuses-list">Loading statuses...</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const container = document.getElementById("statuses-list");
+  async function load() {
+    const res = await MW.api("/api/admin/statuses");
+    if (!res.ok) return MW.toast(res.error || "Load failed.", "error");
+    const list = res.statuses || [];
+    container.innerHTML = list.map((s) => `
+      <div style="padding:14px;border-radius:12px;border:1px solid var(--border-subtle);background:rgba(8,13,26,0.55);margin-bottom:12px">
+        <div style="display:grid;grid-template-columns:1fr 1.2fr 90px 1.6fr auto;gap:10px;align-items:end">
+          <div>
+            <label class="form-label">Code (fixed)</label>
+            <div class="mono text-dim" style="padding:8px 0">${MW.esc(s.code)}</div>
+          </div>
+          <div>
+            <label class="form-label">Display Label</label>
+            <input class="form-control st-label" data-id="${s.id}" value="${MW.esc(s.label)}" />
+          </div>
+          <div>
+            <label class="form-label">Color</label>
+            <input class="form-control st-color" data-id="${s.id}" type="color" value="${MW.esc(s.color_hex)}" style="height:40px;padding:4px" />
+          </div>
+          <div>
+            <label class="form-label">Allowed Next Codes (comma-separated)</label>
+            <input class="form-control mono st-next" data-id="${s.id}" value="${MW.esc((s.allowed_next_codes || []).join(', '))}" />
+          </div>
+          <button class="btn btn-primary btn-sm st-save" type="button" data-id="${s.id}">Save</button>
+        </div>
+      </div>
+    `).join("");
+
+    container.querySelectorAll(".st-save").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        const label = container.querySelector(`.st-label[data-id="${id}"]`).value.trim();
+        const color = container.querySelector(`.st-color[data-id="${id}"]`).value;
+        const nextRaw = container.querySelector(`.st-next[data-id="${id}"]`).value;
+        const allowed_next_codes = nextRaw.split(",").map((x) => x.trim()).filter(Boolean);
+        const r = await MW.api(`/api/admin/statuses/${id}`, {
+          method: "PUT",
+          body: { label, color_hex: color, allowed_next_codes }
+        });
+        MW.toast(r.ok ? `Saved status '${label}'.` : (r.error || "Failed."), r.ok ? "success" : "error");
+      });
+    });
+  }
+  load();
+});
+</script>
+{% endblock %}

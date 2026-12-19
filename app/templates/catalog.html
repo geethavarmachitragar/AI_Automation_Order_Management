@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Product Catalogue — MetalWorks{% endblock %}
+{% block body_class %}page-has-industrial-bg{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Metal Product <span class="gradient-text">Catalogue</span></h1>
+    <div class="text-muted">Explore our premium range of metals with detailed specifications, live stock, and approved pricing tiers.</div>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('pages.assistant_page') }}">Order via AI Assistant +</a>
+</div>
+
+<div class="card" style="padding:16px 18px;margin-bottom:24px">
+  <div class="filter-bar">
+    <input id="cat-search" class="form-control" type="text" placeholder="Search for products (e.g., Stainless Steel 304, Aluminum, Pipe...)" />
+    <select id="cat-material" class="form-select"><option value="">All Materials</option></select>
+    <select id="cat-category" class="form-select"><option value="">All Forms</option></select>
+    <select id="cat-stock" class="form-select">
+      <option value="">All Stock Status</option>
+      <option value="in_stock">In Stock</option>
+      <option value="low_stock">Low Stock</option>
+      <option value="out_of_stock">Out of Stock</option>
+    </select>
+    <select id="cat-sort" class="form-select" aria-label="Sort products">
+      <option value="default">Sort: Featured</option>
+      <option value="price_asc">Price: Low to High</option>
+      <option value="price_desc">Price: High to Low</option>
+      <option value="name_asc">Name: A to Z</option>
+    </select>
+    <button id="cat-reset" class="btn btn-outline" type="button">Reset</button>
+  </div>
+</div>
+
+<div id="cat-count" class="text-muted mono" style="font-size:0.82rem;margin-bottom:14px">Loading catalogue...</div>
+<div id="cat-grid" class="grid-3"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/catalog.js') }}"></script>
+{% endblock %}

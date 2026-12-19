@@ -1,0 +1,19 @@
+# MetalWorks - Isolated Project Dependencies
+# Install ONLY inside the project's venv:
+#   .\venv\Scripts\python.exe -m pip install -r requirements.txt
+
+Flask>=3.1.0,<4.0.0
+Flask-SQLAlchemy>=3.1.1,<4.0.0
+SQLAlchemy>=2.0.36,<3.0.0
+PyMySQL>=1.1.1,<2.0.0
+cryptography>=44.0.0
+python-dotenv>=1.0.1,<2.0.0
+Werkzeug>=3.1.0,<4.0.0
+requests>=2.32.3,<3.0.0
+
+# LLM Provider SDKs (optional at runtime when LLM_PROVIDER=demo)
+google-genai>=1.0.0
+openai>=1.58.0
+
+# Testing
+pytest>=8.3.4,<9.0.0

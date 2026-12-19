@@ -1,0 +1,71 @@
+{% extends "admin/layout.html" %}
+{% block title %}Support Escalations — MetalWorks Admin{% endblock %}
+
+{% block admin_content %}
+<div class="page-header" style="margin-bottom:20px">
+  <div>
+    <h1>Human Support <span class="gradient-text">Escalations</span></h1>
+    <div class="text-muted">Custom alloys, unusual specs, and unresolved enquiries routed by AI tool <code>request_human_support</code>.</div>
+  </div>
+</div>
+
+<div id="support-list" class="card text-muted">Loading support tickets...</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const el = document.getElementById("support-list");
+  async function load() {
+    const res = await MW.api("/api/admin/support");
+    if (!res.ok) return MW.toast(res.error || "Failed to load tickets.", "error");
+    const list = res.tickets || [];
+    if (!list.length) {
+      el.innerHTML = `<div class="empty-state">No escalated support requests.</div>`;
+      return;
+    }
+    el.innerHTML = list.map((t) => `
+      <div style="padding:16px;border-radius:12px;border:1px solid var(--border-subtle);background:rgba(8,13,26,0.55);margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+          <div>
+            <span class="mono text-cyan">${MW.esc(t.ticket_code)}</span> &bull;
+            <strong>${MW.esc(t.topic)}</strong>
+          </div>
+          <div style="display:flex;gap:6px">
+            <span class="badge ${t.priority === 'high' ? 'badge-rose' : 'badge-amber'}">${MW.esc(t.priority)}</span>
+            <span class="badge ${t.status === 'resolved' ? 'badge-emerald' : 'badge-violet'}">${MW.esc(t.status)}</span>
+          </div>
+        </div>
+        <div class="text-muted" style="font-size:0.86rem;margin-bottom:8px">${MW.esc(t.details)}</div>
+        <div class="text-dim" style="font-size:0.78rem;margin-bottom:10px">From: ${MW.esc(t.customer_name)} (${MW.esc(t.customer_email || "guest")}) &bull; ${MW.fmtDate(t.created_at)}</div>
+        <div style="display:grid;grid-template-columns:160px 1fr auto;gap:10px;align-items:center">
+          <select class="form-select sp-status" data-id="${t.id}">
+            <option value="open" ${t.status === "open" ? "selected" : ""}>Open</option>
+            <option value="in_progress" ${t.status === "in_progress" ? "selected" : ""}>In Progress</option>
+            <option value="resolved" ${t.status === "resolved" ? "selected" : ""}>Resolved</option>
+          </select>
+          <input class="form-control sp-notes" data-id="${t.id}" placeholder="Staff response / resolution note..." value="${MW.esc(t.staff_notes)}" />
+          <button class="btn btn-primary btn-sm sp-save" type="button" data-id="${t.id}">Save</button>
+        </div>
+      </div>
+    `).join("");
+
+    el.querySelectorAll(".sp-save").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const id = b.dataset.id;
+        const r = await MW.api(`/api/admin/support/${id}`, {
+          method: "PUT",
+          body: {
+            status: el.querySelector(`.sp-status[data-id="${id}"]`).value,
+            staff_notes: el.querySelector(`.sp-notes[data-id="${id}"]`).value,
+          }
+        });
+        MW.toast(r.ok ? "Ticket updated." : (r.error || "Update failed."), r.ok ? "success" : "error");
+        if (r.ok) load();
+      });
+    });
+  }
+  load();
+});
+</script>
+{% endblock %}
