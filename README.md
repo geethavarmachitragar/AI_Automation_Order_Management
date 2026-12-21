@@ -128,3 +128,22 @@ git push -u origin main
 5. `create_order` — Transactional write **only after** authentication, validation & explicit confirmation
 6. `get_order_status` — Ownership-verified latest recorded status & audit trail
 7. `request_human_support` — Escalates custom/unusual/unresolved enquiries to Admin Support inbox
+
+---
+
+## Live Deployment (Free — Render)
+
+This repository includes `render.yaml`, `Procfile`, and `.python-version` so it can be deployed with zero code changes:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/geethavarmachitragar/AI_Automation_Order_Management)
+
+1. Push the latest changes to GitHub (`git add . && git commit -m "Add Render deployment config" && git push`).
+2. Click **Deploy to Render** above (or go to [render.com](https://render.com) → **New → Blueprint** and select `AI_Automation_Order_Management`).
+3. Wait for the build and health check (`/api/health`) to turn green.
+4. Copy the generated `https://...onrender.com` URL and paste it into your GitHub repository's **About → Website** field.
+
+> **Notes:**
+> - Default cloud demo mode uses `LLM_PROVIDER=demo` and an auto-seeded SQLite database (`/tmp/metalworks.db`) so anyone can test all features immediately. Data resets on free-tier restarts/redeploys.
+> - For permanent cloud MySQL (e.g., Aiven or TiDB), replace `DATABASE_URL` in Render's **Environment** tab.
+> - For live Gemini AI instead of demo mode, set `LLM_PROVIDER=gemini` and add `GEMINI_API_KEY` in Render's **Environment** tab.
+> - Remember to change default seeded demo passwords via `DEFAULT_ADMIN_PASSWORD` / `DEFAULT_CUSTOMER_PASSWORD` if needed.
